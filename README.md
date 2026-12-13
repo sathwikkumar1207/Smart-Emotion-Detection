@@ -1,12 +1,4 @@
----
-title: AURA Smart Emotion & Context Detector
-emoji: 🎭
-colorFrom: blue
-colorTo: purple
-sdk: docker
-app_port: 7860
-pinned: false
----
+
 
 # AURA // Smart Multi-Person Emotion, Condition & Context Detector
 
