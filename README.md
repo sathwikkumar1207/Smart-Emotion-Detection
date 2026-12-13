@@ -222,7 +222,7 @@ The test suite verifies:
 - Video emotion-change keyframe extraction
 - Complete RAM & disk purge verification via `POST /api/session/end` and `GET /api/privacy/status`
 
-##Deployment
+## Deployment
 link:https://vvsathwikkumar-aura-emotion-detector.hf.space
 
 ---
