@@ -3,10 +3,12 @@ from __future__ import annotations
 import io
 import json
 import os
+import sys
 from collections import Counter
 from typing import Dict, List, Optional
 import cv2
 import numpy as np
+import torch
 from PIL import Image
 from ultralytics import YOLO
 
@@ -23,6 +25,13 @@ class ContextEngine:
     """Understands scene environment, objects, social arrangement, lighting, and optional deep VLM context."""
 
     def __init__(self):
+        use_cuda = (
+            torch.cuda.is_available()
+            and os.environ.get("SPACES_ZERO_GPU", "").lower() != "true"
+            and "spaces" not in sys.modules
+            and os.environ.get("AURA_FORCE_CPU", "").lower() not in ("1", "true")
+        )
+        self.device = "cuda" if use_cuda else "cpu"
         self.yolo = YOLO(str(YOLO_MODEL_PATH)) if YOLO_MODEL_PATH.exists() else None
         self._gemini_client = None
         api_key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -40,7 +49,7 @@ class ContextEngine:
     def detect_objects(self, bgr_img: np.ndarray, conf: float = 0.30) -> List[dict]:
         if self.yolo is None or bgr_img is None or bgr_img.size == 0:
             return []
-        preds = self.yolo.predict(bgr_img, conf=conf, imgsz=512, verbose=False)
+        preds = self.yolo.predict(bgr_img, conf=conf, imgsz=512, verbose=False, device=self.device)
         if not preds:
             return []
         res = preds[0]

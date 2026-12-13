@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import math
+import os
+import sys
 from typing import Dict, List, Tuple
 import cv2
 import numpy as np
@@ -55,7 +57,13 @@ class EmotionEngine:
     """Multi-face, condition-adaptive facial emotion detection engine with landmark alignment & TTA."""
 
     def __init__(self):
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        use_cuda = (
+            torch.cuda.is_available()
+            and os.environ.get("SPACES_ZERO_GPU", "").lower() != "true"
+            and "spaces" not in sys.modules
+            and os.environ.get("AURA_FORCE_CPU", "").lower() not in ("1", "true")
+        )
+        self.device = torch.device("cuda" if use_cuda else "cpu")
         try:
             self.processor = AutoImageProcessor.from_pretrained(
                 EMOTION_MODEL_ID, cache_dir=str(HF_CACHE_DIR), local_files_only=True
