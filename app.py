@@ -28,7 +28,11 @@ except ImportError:
 
 if __name__ == "__main__":
     host = os.environ.get("HOST", "0.0.0.0")
-    port = int(os.environ.get("PORT", os.environ.get("GRADIO_SERVER_PORT", "7860")))
+    port = int(os.environ.get("PORT", "7860"))
+    print(
+        f"Starting AURA server on {host}:{port} "
+        f"(PORT={os.environ.get('PORT')}, GRADIO_SERVER_PORT={os.environ.get('GRADIO_SERVER_PORT')})"
+    )
     uvicorn.run(
         app,
         host=host,
