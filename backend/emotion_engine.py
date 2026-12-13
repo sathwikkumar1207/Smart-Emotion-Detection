@@ -89,12 +89,16 @@ class EmotionEngine:
             nms_threshold=0.35,
             top_k=500,
         )
-        self.haar_frontal = cv2.CascadeClassifier(
-            cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-        )
-        self.haar_profile = cv2.CascadeClassifier(
-            cv2.data.haarcascades + "haarcascade_profileface.xml"
-        )
+        if hasattr(cv2, "CascadeClassifier") and hasattr(cv2, "data"):
+            self.haar_frontal = cv2.CascadeClassifier(
+                cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+            )
+            self.haar_profile = cv2.CascadeClassifier(
+                cv2.data.haarcascades + "haarcascade_profileface.xml"
+            )
+        else:
+            self.haar_frontal = None
+            self.haar_profile = None
 
     def _run_yunet(
         self, bgr_img: np.ndarray, score_thresh: float = 0.48, max_dim: float = 1280.0
@@ -146,7 +150,7 @@ class EmotionEngine:
         gray = cv2.equalizeHist(gray)
         results: List[dict] = []
         for clf, tag in ((self.haar_frontal, "Haar-Frontal"), (self.haar_profile, "Haar-Profile")):
-            if clf.empty():
+            if clf is None or clf.empty():
                 continue
             rects = clf.detectMultiScale(gray, scaleFactor=1.12, minNeighbors=5, minSize=(32, 32))
             for (x, y, w, h) in rects:
