@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA // Smart Emotion &amp; Context Observatory</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307090f'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%2364dfdf' stroke-width='2.2'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='%2364dfdf'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body data-emotion="neutral">
+  <!-- Full-viewport 60fps emotion-reactive physics canvas -->
+  <canvas id="emotion-field-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-vignette" aria-hidden="true"></div>
+  <div class="hud-edge-pulse" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Command Bar -->
+    <header class="command-bar">
+      <div class="brand-cluster">
+        <div class="aura-core" aria-hidden="true">
+          <span class="aura-core-ring"></span>
+          <span class="aura-core-dot"></span>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1 class="brand-title">AURA</h1>
+            <span class="brand-divider">//</span>
+            <span class="brand-subtitle">AFFECTIVE ENGINE</span>
+          </div>
+          <div class="health-bar" id="health-status" role="status" aria-live="polite">
+            <span class="health-dot" id="health-dot"></span>
+            <span class="health-label" id="health-label">Connecting to inference engine...</span>
+            <span class="privacy-pill" id="privacy-pill" title="Zero disk persistence: photos and videos are deleted immediately when session ends">RAM-ONLY · AUTO-PURGE</span>
+            <button type="button" class="btn-purge-mini" id="btn-purge-session" title="End session and delete all photo, video, and tracker data now">Purge</button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="Analysis Modes">
+        <button
+          class="mode-tab is-active"
+          id="tab-live"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-live"
+          data-mode="live"
+          type="button"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M23 7l-7 5 7 5V7z" />
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+          </svg>
+          <span>Live Camera</span>
+        </button>
+        <button
+          class="mode-tab"
+          id="tab-photo"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-photo"
+          data-mode="photo"
+          type="button"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </svg>
+          <span>Photo Lab</span>
+        </button>
+        <button
+          class="mode-tab"
+          id="tab-video"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-video"
+          data-mode="video"
+          type="button"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="23 7 16 12 23 17 23 7" />
+            <rect x="1" y="5" width="15" height="14" rx="2" />
+            <line x1="6" y1="9" x2="6" y2="15" />
+            <line x1="10" y1="9" x2="10" y2="15" />
+          </svg>
+          <span>Video Scanner</span>
+        </button>
+      </nav>
+
+      <!-- Field Mood Simulator Strip -->
+      <div class="field-strip" aria-label="Emotion Field Simulator">
+        <button
+          class="auto-sync-btn is-active"
+          id="btn-auto-sync"
+          type="button"
+          aria-pressed="true"
+          title="Automatically morph background physics to match detected emotion"
+        >
+          <span class="sync-pulse"></span>
+          <span>Auto-Sync</span>
+        </button>
+        <div class="emotion-pills" id="field-emotion-pills" role="group" aria-label="Preview Emotion Physics">
+          <button type="button" class="emo-pill" data-emo="happy">Happy</button>
+          <button type="button" class="emo-pill" data-emo="surprise">Surprise</button>
+          <button type="button" class="emo-pill is-active" data-emo="neutral">Neutral</button>
+          <button type="button" class="emo-pill" data-emo="sad">Sad</button>
+          <button type="button" class="emo-pill" data-emo="angry">Angry</button>
+          <button type="button" class="emo-pill" data-emo="fear">Fear</button>
+          <button type="button" class="emo-pill" data-emo="disgust">Disgust</button>
+        </div>
+        <div class="fx-meter" title="Field kinetic energy">
+          <span class="fx-meter-label">FIELD FX</span>
+          <span class="fx-meter-val" id="field-fx-readout">NEUTRAL · 1.0×</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Two-Column Studio Workspace -->
+    <main class="studio-workspace">
+      <!-- LEFT: Primary Stage (62%) -->
+      <section class="primary-stage" aria-label="Primary Analysis Stage">
+        <!-- MODE 1: LIVE CAMERA -->
+        <div class="stage-panel is-active" id="panel-live" role="tabpanel" aria-labelledby="tab-live">
+          <div class="stage-header">
+            <div class="stage-title-group">
+              <span class="telemetry-tag">STREAM // WEBSOCKET + FALLBACK</span>
+              <h2 class="stage-heading">Live Multi-Person Telemetry</h2>
+            </div>
+            <div class="stage-controls">
+              <button class="btn btn-primary" id="btn-live-toggle" type="button">
+                <span class="btn-dot"></span>
+                <span id="live-toggle-label">Start Camera</span>
+              </button>
+              <button class="btn btn-ghost" id="btn-live-mirror" type="button" aria-pressed="true" title="Mirror webcam feed">
+                Mirror: On
+              </button>
+              <button class="btn btn-ghost" id="btn-live-boxes" type="button" aria-pressed="true" title="Show YOLO object bounding boxes">
+                Objects: On
+              </button>
+              <button class="btn btn-ghost" id="btn-live-deep" type="button" aria-pressed="false" title="Enable Gemini Deep VLM Context">
+                Deep VLM: Off
+              </button>
+              <button class="btn btn-ghost" id="btn-live-reset" type="button" title="Reset person tracker IDs">
+                Reset IDs
+              </button>
+              <button class="btn btn-ghost" id="btn-live-snap" type="button" disabled title="Capture annotated frame snapshot">
+                Snapshot
+              </button>
+            </div>
+          </div>
+
+          <div class="viewport-frame" id="live-viewport">
+            <video id="live-video" autoplay playsinline muted></video>
+            <canvas id="live-overlay" class="stage-overlay"></canvas>
+
+            <!-- Live telemetry corner HUD -->
+            <div class="viewport-hud-top" id="live-hud-top" hidden>
+              <span class="hud-chip" id="live-conn-chip">IDLE</span>
+              <span class="hud-chip" id="live-fps-chip">0.0 FPS</span>
+              <span class="hud-chip" id="live-faces-chip">0 FACES</span>
+            </div>
+
+            <!-- Empty / Error state -->
+            <div class="stage-placeholder" id="live-placeholder">
+              <div class="placeholder-reticle" aria-hidden="true">
+                <svg viewBox="0 0 64 64" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M8 20V10h10M46 10h10v10M56 44v10H46M18 54H8V44" />
+                  <circle cx="32" cy="30" r="10" />
+                  <path d="M22 46c2.5-4 6.5-6 10-6s7.5 2 10 6" />
+                </svg>
+              </div>
+              <h3 id="live-placeholder-title">Camera Observatory Ready</h3>
+              <p id="live-placeholder-desc">
+                Launch your webcam to stream frames into YuNet + ViT + YOLOv8n with real-time person tracking and emotion-reactive field physics.
+              </p>
+              <button class="btn btn-primary" id="btn-live-start-cta" type="button">
+                Activate Live Camera
+              </button>
+            </div>
+          </div>
+
+          <div class="stage-footer-bar" id="live-status-bar">
+            <span class="mono-note" id="live-status-text">Waiting to initialize camera stream. Move mouse over the background field to test physics.</span>
+          </div>
+        </div>
+
+        <!-- MODE 2: PHOTO LAB -->
+        <div class="stage-panel" id="panel-photo" role="tabpanel" aria-labelledby="tab-photo" hidden>
+          <div class="stage-header">
+            <div class="stage-title-group">
+              <span class="telemetry-tag">FRAME // HIGH-PRECISION PASS</span>
+              <h2 class="stage-heading">Photo Emotion &amp; Context Lab</h2>
+            </div>
+            <div class="stage-controls">
+              <label class="toggle-pill">
+                <input type="checkbox" id="photo-deep-toggle" checked />
+                <span>Deep VLM Context</span>
+              </label>
+              <div class="segmented-switch" id="photo-view-switch" role="group" aria-label="Photo View Mode" hidden>
+                <button type="button" class="seg-btn is-active" data-view="interactive">Interactive Overlay</button>
+                <button type="button" class="seg-btn" data-view="annotated">Annotated Output</button>
+              </div>
+              <button class="btn btn-ghost" id="btn-photo-new" type="button" hidden>
+                New Photo
+              </button>
+            </div>
+          </div>
+
+          <!-- Upload Dropzone -->
+          <div class="dropzone" id="photo-dropzone" tabindex="0" role="button" aria-label="Upload photo for analysis">
+            <input type="file" id="photo-file-input" accept="image/*" hidden />
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6">
+                <rect x="6" y="10" width="36" height="28" rx="3" />
+                <circle cx="17" cy="20" r="3" />
+                <path d="M10 34l10-9 7 6 5-4 10 7" />
+              </svg>
+            </div>
+            <h3>Drop an image or click to analyze</h3>
+            <p>Detects multiple faces, low-light/backlit conditions, scene objects, and emotion probabilities. Click any face box to inspect.</p>
+            <span class="dropzone-formats">JPG · PNG · WEBP · BMP</span>
+          </div>
+
+          <!-- Photo Stage Viewport -->
+          <div class="viewport-frame" id="photo-viewport" hidden>
+            <img id="photo-display-img" alt="Analyzed photo" />
+            <canvas id="photo-overlay" class="stage-overlay is-interactive"></canvas>
+            <div class="loading-scrim" id="photo-loading" hidden>
+              <div class="spinner"></div>
+              <span>Running adaptive enhancement, YuNet + ViT + Context...</span>
+            </div>
+          </div>
+
+          <div class="stage-footer-bar" id="photo-footer-bar" hidden>
+            <div class="photo-meta-chips">
+              <span class="hud-chip" id="photo-res-chip">—</span>
+              <span class="hud-chip" id="photo-faces-chip">0 FACES</span>
+            </div>
+            <span class="mono-note" id="photo-footer-hint">Click any face box to inspect individual emotion breakdown &amp; pose.</span>
+          </div>
+
+          <div class="alert-banner" id="photo-error" role="alert" hidden></div>
+        </div>
+
+        <!-- MODE 3: VIDEO SCANNER -->
+        <div class="stage-panel" id="panel-video" role="tabpanel" aria-labelledby="tab-video" hidden>
+          <div class="stage-header">
+            <div class="stage-title-group">
+              <span class="telemetry-tag">TEMPORAL // TRANSITION DETECTOR</span>
+              <h2 class="stage-heading">Video Emotion-Change Scanner</h2>
+            </div>
+            <div class="stage-controls">
+              <button class="btn btn-ghost" id="btn-video-new" type="button" hidden>
+                Scan New Video
+              </button>
+            </div>
+          </div>
+
+          <!-- Video Upload & Config Panel -->
+          <div class="video-setup" id="video-setup">
+            <div class="dropzone" id="video-dropzone" tabindex="0" role="button" aria-label="Upload video for emotion transition scan">
+              <input type="file" id="video-file-input" accept="video/*" hidden />
+              <div class="dropzone-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <rect x="6" y="10" width="26" height="28" rx="3" />
+                  <polygon points="32 19 42 13 42 35 32 29 32 19" />
+                </svg>
+              </div>
+              <h3 id="video-drop-title">Drop a video file or click to browse</h3>
+              <p>Captures an annotated keyframe at every moment any person's emotion or overall scene mood shifts.</p>
+              <span class="dropzone-formats">MP4 · MOV · WEBM · AVI</span>
+            </div>
+
+            <div class="video-params-row">
+              <div class="param-group">
+                <label class="param-label" for="video-fps-select">Sampling FPS</label>
+                <select id="video-fps-select" class="select-input">
+                  <option value="2">2 fps (Fast)</option>
+                  <option value="3" selected>3 fps (Balanced)</option>
+                  <option value="5">5 fps (High Precision)</option>
+                </select>
+              </div>
+              <div class="param-group">
+                <label class="param-label" for="video-sens-select">Transition Sensitivity</label>
+                <select id="video-sens-select" class="select-input">
+                  <option value="low">Low (Major shifts only)</option>
+                  <option value="balanced" selected>Balanced</option>
+                  <option value="high">High (Micro-shifts)</option>
+                </select>
+              </div>
+              <div class="param-group param-toggle">
+                <label class="toggle-pill">
+                  <input type="checkbox" id="video-deep-toggle" />
+                  <span>Deep VLM on Keyframes</span>
+                </label>
+              </div>
+              <button class="btn btn-primary" id="btn-video-start" type="button" disabled>
+                Analyze Emotion Changes
+              </button>
+            </div>
+          </div>
+
+          <!-- Video Job Progress -->
+          <div class="job-progress-card" id="video-progress-card" hidden>
+            <div class="job-progress-top">
+              <span class="telemetry-tag" id="video-job-id">JOB —</span>
+              <span class="mono-note" id="video-job-pct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="video-progress-fill" style="width: 0%"></div>
+            </div>
+            <p class="job-progress-msg" id="video-progress-msg">Uploading video...</p>
+          </div>
+
+          <!-- Video Player & Synced Emotion Timeline -->
+          <div class="video-player-stage" id="video-player-stage" hidden>
+            <div class="viewport-frame video-viewport">
+              <video id="video-player" controls playsinline></video>
+              <div class="video-codec-fallback" id="video-codec-fallback" hidden>
+                <img id="video-fallback-img" alt="Selected transition keyframe preview" />
+                <div class="video-fallback-banner">
+                  <span>Browser cannot natively decode this video codec (e.g. MPEG-4 mp4v). Previewing analyzed keyframes — click any timeline pin or keyframe card below to inspect.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="stage-footer-bar" id="video-footer-bar">
+              <div class="photo-meta-chips">
+                <span class="hud-chip" id="video-sync-badge">NEUTRAL · 0%</span>
+                <span class="hud-chip" id="video-time-chip">00:00.00</span>
+                <span class="hud-chip" id="video-transitions-chip">0 CHANGES</span>
+              </div>
+              <span class="mono-note">Ephemeral playback · source video deleted from server</span>
+            </div>
+
+            <div class="timeline-card">
+              <div class="timeline-header">
+                <div>
+                  <span class="telemetry-tag">EMOTION WAVEFORM &amp; TRANSITION PINS</span>
+                  <h3 class="timeline-title">Interactive Timeline <span class="mono-muted" id="timeline-meta-readout"></span></h3>
+                </div>
+                <span class="mono-note">Click any pin or waveform point to seek</span>
+              </div>
+              <div class="timeline-canvas-wrap">
+                <canvas id="video-timeline-canvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="alert-banner" id="video-error" role="alert" hidden></div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Affective & Context Inspector (38%) -->
+      <aside class="inspector-column" aria-label="Affective and Context Inspector">
+        <!-- 1. Active Emotion Hero Card -->
+        <section class="glass-card hero-emotion-card">
+          <div class="card-top-row">
+            <span class="telemetry-tag" id="inspector-source-tag">AWAITING INPUT</span>
+            <span class="mono-muted" id="inspector-face-count">0 PEOPLE</span>
+          </div>
+
+          <div class="hero-emotion-main">
+            <div class="hero-emotion-copy">
+              <div class="emotion-badge-row">
+                <span class="emotion-big-badge" id="hero-emotion-name">NEUTRAL</span>
+                <span class="emotion-conf-pill" id="hero-emotion-conf">0%</span>
+              </div>
+              <p class="hero-mood-desc" id="hero-mood-desc">Calm &amp; Balanced — No active analysis yet</p>
+              <div class="va-readout">
+                <span>Valence <strong id="hero-valence">0.00</strong></span>
+                <span class="va-sep">·</span>
+                <span>Arousal <strong id="hero-arousal">0.20</strong></span>
+              </div>
+            </div>
+
+            <div class="circumplex-wrap" title="Russell's 2D Valence-Arousal Circumplex">
+              <canvas id="circumplex-canvas" width="112" height="112"></canvas>
+              <span class="circumplex-caption">VALENCE / AROUSAL</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Multi-Person Selector & 7-Emotion Breakdown -->
+        <section class="glass-card scores-card">
+          <div class="card-top-row">
+            <span class="telemetry-tag">7-EMOTION DISTRIBUTION</span>
+            <span class="mono-muted" id="person-pose-tag">—</span>
+          </div>
+
+          <div class="person-selector" id="person-selector" role="tablist" aria-label="Select Detected Person">
+            <button type="button" class="person-pill is-active" data-target="scene">Scene Aggregate</button>
+          </div>
+
+          <div class="emotion-bars" id="emotion-bars">
+            <!-- Populated dynamically for all 7 emotions -->
+          </div>
+
+          <div class="person-meta-strip" id="person-meta-strip" hidden>
+            <span id="meta-detector">Detector: —</span>
+            <span id="meta-sharpness">Sharpness: —</span>
+            <span id="meta-brightness">Face Luma: —</span>
+          </div>
+        </section>
+
+        <!-- 3. Conditions & Adaptive Rescue Card -->
+        <section class="glass-card conditions-card">
+          <div class="card-top-row">
+            <span class="telemetry-tag">VISUAL CONDITIONS &amp; RESCUE</span>
+            <span class="rescue-badge" id="rescue-badge" hidden>Adaptive Enhancement Applied</span>
+          </div>
+
+          <div class="conditions-grid">
+            <div class="cond-metric">
+              <span class="cond-label">Lighting</span>
+              <strong class="cond-val" id="cond-lighting">—</strong>
+            </div>
+            <div class="cond-metric">
+              <span class="cond-label">Color Temp</span>
+              <strong class="cond-val" id="cond-temp">—</strong>
+            </div>
+            <div class="cond-metric">
+              <span class="cond-label">Detail / Blur</span>
+              <strong class="cond-val" id="cond-blur">—</strong>
+            </div>
+            <div class="cond-metric">
+              <span class="cond-label">Quality Score</span>
+              <div class="quality-gauge-row">
+                <strong class="cond-val" id="cond-quality">—</strong>
+                <div class="quality-bar">
+                  <div class="quality-bar-fill" id="cond-quality-fill" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cond-nums-strip">
+            <span>Brightness: <strong id="cond-brightness">—</strong></span>
+            <span>Contrast: <strong id="cond-contrast">—</strong></span>
+            <span>Sharpness: <strong id="cond-sharpness">—</strong></span>
+          </div>
+        </section>
+
+        <!-- 4. Environment & Context Card -->
+        <section class="glass-card context-card">
+          <div class="card-top-row">
+            <span class="telemetry-tag">ENVIRONMENT &amp; SCENE CONTEXT</span>
+            <span class="mono-muted" id="ctx-people-est">—</span>
+          </div>
+
+          <div class="ctx-rows">
+            <div class="ctx-item">
+              <span class="ctx-label">Setting</span>
+              <strong class="ctx-value" id="ctx-setting">Awaiting scene telemetry</strong>
+            </div>
+            <div class="ctx-item">
+              <span class="ctx-label">Social Dynamic</span>
+              <span class="ctx-value" id="ctx-social">—</span>
+            </div>
+          </div>
+
+          <div class="chip-group" id="ctx-cues-wrap" hidden>
+            <span class="chip-group-label">Activity Cues</span>
+            <div class="chips-list" id="ctx-cues-list"></div>
+          </div>
+
+          <div class="chip-group" id="ctx-objects-wrap" hidden>
+            <span class="chip-group-label">Detected Objects</span>
+            <div class="chips-list" id="ctx-objects-list"></div>
+          </div>
+
+          <p class="ctx-summary" id="ctx-summary">
+            Run Live Camera, Photo Lab, or Video Scanner to infer environment, lighting atmosphere, and interpersonal context.
+          </p>
+
+          <div class="deep-vlm-callout" id="deep-vlm-callout" hidden>
+            <div class="deep-vlm-head">
+              <span class="deep-vlm-badge">DEEP VLM CONTEXT</span>
+              <span class="mono-muted" id="deep-vlm-vibe"></span>
+            </div>
+            <p class="deep-vlm-text" id="deep-vlm-explanation"></p>
+            <div class="deep-vlm-meta">
+              <span id="deep-vlm-env"></span>
+              <span id="deep-vlm-light"></span>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- FULL-WIDTH VIDEO EMOTION-CHANGE KEYFRAME GALLERY -->
+    <section class="keyframe-gallery-section" id="keyframe-gallery-section" hidden aria-label="Video Emotion-Change Keyframes">
+      <div class="gallery-header">
+        <div>
+          <span class="telemetry-tag">CAPTURED TRANSITIONS // CLICK CARD TO JUMP &amp; MORPH FIELD</span>
+          <h2 class="gallery-heading">
+            Emotion-Change Keyframes <span class="count-badge" id="gallery-count">0</span>
+          </h2>
+        </div>
+
+        <div class="gallery-actions">
+          <div class="gallery-filters" id="gallery-filters" role="group" aria-label="Filter keyframes by person">
+            <button type="button" class="filter-pill is-active" data-filter="all">All Transitions</button>
+          </div>
+          <button type="button" class="btn btn-ghost" id="btn-export-json">
+            Export JSON Report
+          </button>
+        </div>
+      </div>
+
+      <div class="keyframe-grid" id="keyframe-grid">
+        <!-- Populated dynamically with transition cards -->
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="/assets/app.js"></script>
+</body>
+</html>

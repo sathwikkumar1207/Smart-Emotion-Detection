@@ -1,0 +1,11 @@
+.cache/
+venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+uploads/
+outputs/
+tests/fixtures/
+.env
+.github/
+.DS_Store

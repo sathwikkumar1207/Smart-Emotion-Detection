@@ -1,0 +1,13 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.18
+opencv-python-headless>=4.10.0
+pillow>=10.0.0
+numpy>=1.26.0,<2.3.0
+torch>=2.5.0
+torchvision>=0.20.0
+transformers>=4.46.0
+ultralytics>=8.3.0
+safetensors>=0.4.5
+huggingface-hub>=0.26.0
+google-generativeai>=0.8.0
