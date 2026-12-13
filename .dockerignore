@@ -7,5 +7,7 @@ __pycache__
 uploads
 outputs
 tests
+.env
+token
 *.pyc
 .DS_Store

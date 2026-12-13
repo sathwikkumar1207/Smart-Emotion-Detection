@@ -7,5 +7,6 @@ uploads/
 outputs/
 tests/fixtures/
 .env
+token
 .github/
 .DS_Store
